@@ -16,6 +16,7 @@ import pyarrow.parquet as pq
 import torch
 
 from bus_embeddings.logging import get_logger
+from bus_embeddings.training.config import TRAIN_CITY_BALANCE_MODES
 
 logger = get_logger(__name__)
 
@@ -221,12 +222,65 @@ def _release_columns(df: pd.DataFrame, columns: Tuple[str, ...]) -> None:
             del df[column]
 
 
+def _city_codes(values: np.ndarray, city_names: List[str]) -> torch.Tensor:
+    """int8 code of each value's position in ``city_names``."""
+    codes = pd.Categorical(values, categories=city_names).codes
+    if (codes < 0).any():
+        raise ValueError("Samples without a known municipality")
+    return torch.from_numpy(codes.astype(np.int8))  # a writable copy (int8, small)
+
+
+def _count_codes(codes: torch.Tensor, n_cities: int) -> np.ndarray:
+    """Number of samples per city code (one pass per city, no int64 copy)."""
+    return np.array([int((codes == c).sum()) for c in range(n_cities)], dtype=np.int64)
+
+
+def city_quotas(available: np.ndarray, weights: np.ndarray, total: int) -> np.ndarray:
+    """Samples to draw per city: ``total`` shared by ``weights``.
+
+    A city never gets more than it has. What a short city cannot fill is
+    shared over the other cities by their weights, so the quotas sum to
+    ``min(total, available.sum())``. Rounding leftovers go to the largest
+    fractional parts (ties by city order).
+    """
+    available = np.asarray(available, dtype=np.int64)
+    weights = np.where(available > 0, np.asarray(weights, dtype=np.float64), 0.0)
+    quota = np.zeros_like(available)
+    open_ = weights > 0
+    left = min(int(total), int(available.sum()))
+    while left > 0 and open_.any():
+        share = np.where(open_, left * weights / weights[open_].sum(), 0.0)
+        short = open_ & (available <= share)
+        if short.any():
+            quota[short] = available[short]
+            left -= int(available[short].sum())
+            open_ &= ~short
+            continue
+        base = np.floor(share).astype(np.int64)
+        rest = left - int(base.sum())
+        frac = np.where(open_, share - base, -1.0)
+        base[np.argsort(-frac, kind="stable")[:rest]] += 1
+        quota[open_] = base[open_]
+        left = 0
+    return quota
+
+
 class ProxyTaskBatchIterator:
     """Batch iterator over the link and stop samples of a dataset.
 
     Yields :data:`Batch` tuples by slicing the dataset tensors. With
     ``subsample < 1.0`` each pass draws a fresh random subset of that
     fraction of the samples (requires ``shuffle=True``).
+
+    ``city_balance`` (thesis) changes how that subset is shared between the
+    cities of the dataset; the subset size and the link/stop split stay the
+    same. ``"off"`` draws every sample with equal chance (the original
+    behaviour, same random numbers). ``"equal"`` gives every city the same
+    number of link samples and the same number of stop samples; ``"sqrt"``
+    shares them by the square root of the city's sample count. A city with
+    fewer samples than its share gives all of them, and the rest is shared
+    over the other cities. Samples are drawn fresh in every pass. Needs a
+    dataset built with ``keep_city_codes=True``.
     """
 
     def __init__(
@@ -236,26 +290,104 @@ class ProxyTaskBatchIterator:
         shuffle: bool = False,
         pin_memory: bool = False,
         subsample: float = 1.0,
+        city_balance: str = "off",
     ) -> None:
         if not (0.0 < subsample <= 1.0):
             raise ValueError(f"subsample must be in (0, 1], got {subsample}")
         if subsample < 1.0 and not shuffle:
             raise ValueError("subsample < 1.0 requires shuffle=True")
+        if city_balance not in TRAIN_CITY_BALANCE_MODES:
+            raise ValueError(
+                f"city_balance must be one of {TRAIN_CITY_BALANCE_MODES}, got {city_balance!r}"
+            )
+        if city_balance != "off" and not shuffle:
+            raise ValueError("city_balance requires shuffle=True")
 
         self.dataset = dataset
         self.batch_size = batch_size
         self.shuffle = shuffle
         self.pin_memory = pin_memory
+        self.city_balance = city_balance
         self._n_link = dataset.num_link_samples
         self._n_stop = dataset.num_stop_samples
         self._n_total = self._n_link + self._n_stop
         self._n_used = int(self._n_total * subsample)
+        self._passes = 0
+        if city_balance != "off":
+            self._init_city_quotas()
+
+    def _init_city_quotas(self) -> None:
+        """Per-city link and stop quotas of each pass (fixed, the counts don't change)."""
+        ds = self.dataset
+        if ds.city_names is None or ds.link_city_codes is None or ds.stop_city_codes is None:
+            raise ValueError("city_balance needs a dataset built with keep_city_codes=True")
+        n_cities = len(ds.city_names)
+        link_avail = _count_codes(ds.link_city_codes, n_cities)
+        stop_avail = _count_codes(ds.stop_city_codes, n_cities)
+        # Keep the link/stop split of the unbalanced subsample
+        n_link_used = round(self._n_used * self._n_link / self._n_total)
+        n_stop_used = self._n_used - n_link_used
+        if self.city_balance == "equal":
+            link_w, stop_w = np.ones(n_cities), np.ones(n_cities)
+        else:
+            link_w, stop_w = np.sqrt(link_avail), np.sqrt(stop_avail)
+        self._link_quota = city_quotas(link_avail, link_w, n_link_used)
+        self._stop_quota = city_quotas(stop_avail, stop_w, n_stop_used)
+        self._n_used = int(self._link_quota.sum() + self._stop_quota.sum())
+
+        logger.info(
+            "City balance %s: %d of %d samples per pass (%d link, %d stop)",
+            self.city_balance, self._n_used, self._n_total,
+            int(self._link_quota.sum()), int(self._stop_quota.sum()),
+        )
+        for i, name in enumerate(ds.city_names):
+            logger.info(
+                "City balance %s: %s travel %d of %d, dwell %d of %d",
+                self.city_balance, name, self._link_quota[i], link_avail[i],
+                self._stop_quota[i], stop_avail[i],
+            )
+
+    def _balanced_perm(self) -> torch.Tensor:
+        """Shuffled sample indices of one pass: a fresh draw of each city's quota."""
+        ds = self.dataset
+        assert ds.city_names is not None
+        assert ds.link_city_codes is not None and ds.stop_city_codes is not None
+        parts = []
+        for codes, quota, offset in (
+            (ds.link_city_codes, self._link_quota, 0),
+            (ds.stop_city_codes, self._stop_quota, self._n_link),
+        ):
+            for c, q in enumerate(quota):
+                if q == 0:
+                    continue
+                idx = (codes == c).nonzero().squeeze(1)
+                if q < idx.numel():
+                    idx = idx[torch.randperm(idx.numel())[:q]]
+                parts.append(idx + offset)
+        chosen = torch.cat(parts)
+        perm = chosen[torch.randperm(chosen.numel())]
+
+        # Log what was actually drawn, per city and kind
+        self._passes += 1
+        n_cities = len(ds.city_names)
+        is_link = perm < self._n_link
+        for kind, counts in (
+            ("travel", _count_codes(ds.link_city_codes[perm[is_link]], n_cities)),
+            ("dwell", _count_codes(ds.stop_city_codes[perm[~is_link] - self._n_link], n_cities)),
+        ):
+            logger.info(
+                "City sample, epoch %d (%s), %s: %s", self._passes, self.city_balance, kind,
+                ", ".join(f"{name} {n}" for name, n in zip(ds.city_names, counts)),
+            )
+        return perm
 
     def __len__(self) -> int:
         return (self._n_used + self.batch_size - 1) // self.batch_size
 
     def __iter__(self) -> Iterator[Batch]:
-        if self.shuffle:
+        if self.shuffle and self.city_balance != "off":
+            perm = self._balanced_perm()
+        elif self.shuffle:
             perm = torch.randperm(self._n_total)[: self._n_used]
         else:
             perm = torch.arange(self._n_total)
@@ -326,6 +458,10 @@ class RawObservationProxyDataset:
         release_inputs: Delete columns from ``df_travel`` and ``df_dwell`` in
             place once they are used, to lower peak memory. The frames are
             not usable afterwards. If False, they are left unmodified.
+        keep_city_codes: Also keep the city of every link and stop sample
+            (all dwell rows, not only the stopped ones) as small integer codes,
+            for the city-balanced sampler (thesis). Needs a ``municipality``
+            column in both frames.
     """
 
     def __init__(
@@ -340,6 +476,7 @@ class RawObservationProxyDataset:
         link_scaler: Optional[GlobalScaler] = None,
         stop_scaler: Optional[GlobalScaler] = None,
         release_inputs: bool = False,
+        keep_city_codes: bool = False,
     ):
         if freeflow_ratio and log_transform:
             raise ValueError("The travel time ratio target cannot be combined with log_transform")
@@ -356,6 +493,19 @@ class RawObservationProxyDataset:
 
         link_id_to_idx = {str(node_id): idx for idx, node_id in enumerate(link_nodes["id"])}
         stop_id_to_idx = {str(node_id): idx for idx, node_id in enumerate(stop_nodes["id"])}
+
+        # City of every sample as an int8 code into city_names (thesis sampler)
+        self._city_names: Optional[List[str]] = None
+        self._link_city_codes: Optional[torch.Tensor] = None
+        self._stop_city_codes: Optional[torch.Tensor] = None
+        if keep_city_codes:
+            if "municipality" not in df_travel.columns or "municipality" not in df_dwell.columns:
+                raise ValueError("keep_city_codes needs a municipality column in df_travel and df_dwell")
+            self._city_names = sorted(
+                set(df_travel["municipality"].unique()) | set(df_dwell["municipality"].unique())
+            )
+            if len(self._city_names) > 127:
+                raise ValueError(f"Too many cities for int8 codes: {len(self._city_names)}")
 
         # The input frames are not copied, and only modified with release_inputs:
         # only the key Series and the needed columns of the matching rows are
@@ -407,6 +557,10 @@ class RawObservationProxyDataset:
             df_travel.loc[link_valid, "municipality"].values
             if "municipality" in df_travel.columns else None
         )
+        if keep_city_codes:
+            self._link_city_codes = _city_codes(
+                df_travel.loc[link_valid, "municipality"].values, self._city_names,
+            )
         normalized_link_times = (link_values - self.link_scaler.mean) / self.link_scaler.std
         del link_values
         self._link_targets = torch.from_numpy(normalized_link_times.astype(np.float32))
@@ -466,6 +620,11 @@ class RawObservationProxyDataset:
             df_dwell.loc[stop_valid, "municipality"].values[stopped_mask]
             if "municipality" in df_dwell.columns else None
         )
+        if keep_city_codes:
+            # All dwell rows, also those where the bus did not stop
+            self._stop_city_codes = _city_codes(
+                df_dwell.loc[stop_valid, "municipality"].values, self._city_names,
+            )
         del stopped_mask
         if release_inputs:
             _release_columns(df_dwell, ("stop", "travel_time", "municipality"))
@@ -497,6 +656,21 @@ class RawObservationProxyDataset:
     def stop_municipalities(self) -> Optional[np.ndarray]:
         """Municipality of each stopped dwell time observation."""
         return self._stop_municipalities
+
+    @property
+    def city_names(self) -> Optional[List[str]]:
+        """Cities that ``link_city_codes`` and ``stop_city_codes`` index into (if kept)."""
+        return self._city_names
+
+    @property
+    def link_city_codes(self) -> Optional[torch.Tensor]:
+        """City code of each link sample (int8), if ``keep_city_codes`` was set."""
+        return self._link_city_codes
+
+    @property
+    def stop_city_codes(self) -> Optional[torch.Tensor]:
+        """City code of each stop sample, stopped or not (int8), if ``keep_city_codes`` was set."""
+        return self._stop_city_codes
 
     @property
     def link_freeflow_refs(self) -> torch.Tensor:

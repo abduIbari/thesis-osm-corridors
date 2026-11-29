@@ -508,6 +508,7 @@ def train_gnn(
         shuffle=True,
         pin_memory=device.type == "cuda",
         subsample=hyperparams["train-subsample"],
+        city_balance=hyperparams["train-city-balance"],
     )
 
     # The seasonal naive errors of the validation observations are the same in
@@ -594,8 +595,13 @@ class FoldData:
 
     def dataset(
         self, subset: str, fitted: Optional[RawObservationProxyDataset] = None,
+        keep_city_codes: bool = False,
     ) -> RawObservationProxyDataset:
-        """Samples of a subset; target scalers are taken from ``fitted`` or fitted here."""
+        """Samples of a subset; target scalers are taken from ``fitted`` or fitted here.
+
+        ``keep_city_codes`` keeps the city of every sample for the city-balanced
+        sampler (thesis switch ``train-city-balance``).
+        """
         group, period = SUBSETS[subset]
         return RawObservationProxyDataset(
             df_travel=self.window(self.travel[group], period),
@@ -608,6 +614,7 @@ class FoldData:
             link_scaler=fitted.link_scaler if fitted is not None else None,
             stop_scaler=fitted.stop_scaler if fitted is not None else None,
             release_inputs=True,
+            keep_city_codes=keep_city_codes,
         )
 
 
@@ -737,7 +744,10 @@ def main() -> None:
             })
 
         # Target scalers are fitted on the training subset
-        train_dataset = data.dataset("train")
+        # City codes only for the thesis sampler switch (absent for XGBoost)
+        train_dataset = data.dataset(
+            "train", keep_city_codes=hyperparams.get("train-city-balance", "off") != "off",
+        )
         val_dataset = data.dataset("val_spatial", fitted=train_dataset)
 
         model: nn.Module
