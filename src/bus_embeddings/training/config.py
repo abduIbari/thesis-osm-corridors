@@ -52,6 +52,9 @@ DWELL_TIME_CAP: float = 120.0
 #   freeflow       — travel_time - ideal_travel_time
 TRAVEL_TIME_RESIDUAL_MODES = ("freeflow_ratio", "freeflow")
 
+# Values of the "train-city-balance" hyperparameter (thesis sampler switch)
+TRAIN_CITY_BALANCE_MODES = ("off", "equal", "sqrt")
+
 # Decision threshold of the stop classifier per model type, determined during
 # development as the F1-optimal threshold on the validation regions averaged
 # over the five folds (scripts/threshold_sweep.py) and kept fixed.
@@ -143,6 +146,11 @@ GRAPHSAGE_DEFAULTS: Dict[str, Any] = {
     "early-stopping-min-delta": 1e-5,
     "batch-size": 4096,
     "train-subsample": 0.1,
+    # Thesis: how the per-epoch subsample is shared between the training
+    # cities. "off" is Horn's sampler (every row equally likely), "equal"
+    # gives every city the same share, "sqrt" a share by the square root of
+    # its row count. See ProxyTaskBatchIterator.
+    "train-city-balance": "off",
     "use-amp": True,
     "scheduler-factor": 0.62,
     "scheduler-patience": 4,
@@ -185,6 +193,11 @@ GAT_DEFAULTS: Dict[str, Any] = {
     "early-stopping-min-delta": 1e-5,
     "batch-size": 4096,
     "train-subsample": 0.1,
+    # Thesis: how the per-epoch subsample is shared between the training
+    # cities. "off" is Horn's sampler (every row equally likely), "equal"
+    # gives every city the same share, "sqrt" a share by the square root of
+    # its row count. See ProxyTaskBatchIterator.
+    "train-city-balance": "off",
     "use-amp": True,
     "scheduler-factor": 0.31,
     "scheduler-patience": 4,
