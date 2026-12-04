@@ -1,0 +1,12 @@
+# The L3 install (~/thesis/envs/l3): Hex2vec (SRAI with CPU torch) plus what level1/level2 import.
+# Pinned versions are in requirements-l3.txt, made with:
+#   uv pip compile thesis/requirements-l3.in -o thesis/requirements-l3.txt --python-version 3.11 \
+#     --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
+srai[torch]==0.10.2
+torch==2.7.0+cpu
+osmium==4.3.2
+shapely==2.2.0
+numpy==2.4.6
+pyproj==3.7.2
+scikit-learn==1.7.2
+pandas

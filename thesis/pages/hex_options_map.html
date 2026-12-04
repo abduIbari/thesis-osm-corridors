@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Hex2vec learning-set options</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font:
+          13px system-ui,
+          sans-serif;
+      }
+      #map {
+        position: absolute;
+        inset: 0;
+      }
+      .box {
+        background: #fff;
+        padding: 8px 10px;
+        border-radius: 6px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        max-width: 320px;
+        line-height: 1.45;
+      }
+      .box h1 {
+        font-size: 15px;
+        margin: 0 0 6px;
+      }
+      .box label {
+        display: block;
+        margin: 3px 0;
+        cursor: pointer;
+      }
+      .box .d {
+        color: #555;
+        font-size: 12px;
+        margin-left: 20px;
+      }
+      .sw {
+        display: inline-block;
+        width: 14px;
+        height: 10px;
+        margin-right: 6px;
+        vertical-align: middle;
+        border-radius: 2px;
+      }
+      .cityl {
+        background: none;
+        border: none;
+        box-shadow: none;
+        font-weight: 600;
+        color: #222;
+        text-shadow:
+          0 0 3px #fff,
+          0 0 3px #fff;
+      }
+      select {
+        margin: 4px 0;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <script>
+      const DATA = __DATA__;
+      const COL = { train: "#1f5fbf", val: "#d08a00", test: "#8a3fc0" };
+      const LEARN = "#1f8f4e",
+        LEFT = "#e0552d";
+      const map = L.map("map", { preferCanvas: true }).setView([52.2, 5.5], 8);
+      const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+      const bases = {
+        "Street map (Esri)": L.tileLayer(
+          ESRI + "World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 20, maxNativeZoom: 19, attribution: "Tiles &copy; Esri" },
+        ),
+        "Light grey (Esri)": L.tileLayer(
+          ESRI + "Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 20, maxNativeZoom: 16, attribution: "Tiles &copy; Esri" },
+        ),
+        "OpenStreetMap (may be blocked from a local file)": L.tileLayer(
+          "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" },
+        ),
+      };
+      bases["Light grey (Esri)"].addTo(map);
+      const canvas = L.canvas({ padding: 0.3 });
+      const part = {};
+      DATA.cities.forEach((c) => (part[c.gm] = c.part));
+
+      const boxes = L.layerGroup(),
+        labels = L.layerGroup();
+      DATA.cities.forEach((c) => {
+        L.rectangle(c.box, {
+          color: COL[c.part],
+          weight: 2,
+          dashArray: "6 4",
+          fill: false,
+          renderer: canvas,
+        })
+          .bindPopup(
+            `<b>${c.name}</b> (${c.gm})<br>${c.part} city<br>OSM piece: links + 200 m`,
+          )
+          .addTo(boxes);
+        L.marker([c.box[1][0], (c.box[0][1] + c.box[1][1]) / 2], {
+          icon: L.divIcon({
+            className: "cityl",
+            html: `${c.name} <span style="color:${COL[c.part]}">${c.part}</span>`,
+            iconSize: [160, 16],
+            iconAnchor: [80, -4],
+          }),
+        }).addTo(labels);
+      });
+      const links = L.layerGroup();
+      DATA.links.forEach((l) =>
+        L.polyline(l.g, {
+          color: COL[part[l.c]],
+          weight: 2.5,
+          opacity: 0.9,
+          renderer: canvas,
+        })
+          .bindPopup(`<b>link</b> ${l.id}<br>${l.c}`)
+          .addTo(links),
+      );
+      const stops = L.layerGroup();
+      DATA.stops.forEach((s) =>
+        L.circleMarker([s[0], s[1]], {
+          radius: 3,
+          color: "#222",
+          weight: 1,
+          fillColor: COL[part[s[3]]],
+          fillOpacity: 1,
+          renderer: canvas,
+        })
+          .bindPopup(`<b>stop</b> ${s[2]}<br>${s[3]}`)
+          .addTo(stops),
+      );
+      const hc = L.layerGroup();
+      DATA.corridor.forEach((h) => {
+        const p = h.c.map((g) => part[g]);
+        const k = p.includes("test")
+          ? "test"
+          : p.includes("val")
+            ? "val"
+            : "train";
+        L.polygon(h.b, {
+          color: COL[k],
+          weight: 0.8,
+          fillColor: COL[k],
+          fillOpacity: 0.25,
+          renderer: canvas,
+        })
+          .bindPopup(`hexagon a corridor touches<br>${h.c.join(", ")}`)
+          .addTo(hc);
+      });
+      [boxes, labels, links].forEach((g) => g.addTo(map));
+      L.control
+        .layers(
+          bases,
+          {
+            "OSM boxes": boxes,
+            "City names": labels,
+            [`Links (${DATA.links.length})`]: links,
+            [`Stops (${DATA.stops.length})`]: stops,
+            [`Hexagons the corridors touch (${DATA.stats.corridor_cells})`]: hc,
+          },
+          { collapsed: false },
+        )
+        .addTo(map);
+
+      // One learning-set option at a time
+      const optLayer = L.layerGroup().addTo(map);
+      function showOption(k) {
+        optLayer.clearLayers();
+        if (!k) return;
+        DATA.opt[k].forEach(([i, learn]) =>
+          L.polygon(DATA.cells[i], {
+            color: learn ? LEARN : LEFT,
+            weight: 0.5,
+            fillColor: learn ? LEARN : LEFT,
+            fillOpacity: learn ? 0.28 : 0.5,
+            renderer: canvas,
+          })
+            .bindPopup(
+              learn
+                ? "Hex2vec learns from this hexagon"
+                : "left out of Hex2vec learning",
+            )
+            .addTo(optLayer),
+        );
+      }
+      const OPTS = [
+        ["", "None", "hide the learning-set hexagons"],
+        [
+          "A",
+          "A (recommended)",
+          "training pieces minus hexagons a val/test corridor touches",
+        ],
+        [
+          "A_ring",
+          "A + safety ring",
+          "A, minus also the ring around those hexagons",
+        ],
+        [
+          "A_strict",
+          "A strict",
+          "training pieces minus anything touching a val/test piece",
+        ],
+        ["B", "B", "only hexagons training corridors touch, minus shared ones"],
+      ];
+      const ctl = L.control({ position: "bottomleft" });
+      ctl.onAdd = () => {
+        const d = L.DomUtil.create("div", "box");
+        const S = DATA.stats;
+        d.innerHTML =
+          `<h1>Which hexagons Hex2vec learns from</h1>
+  <div><span class="sw" style="background:${LEARN};opacity:.6"></span>learns from &nbsp; <span class="sw" style="background:${LEFT};opacity:.7"></span>left out</div>
+  <div style="margin-bottom:4px"><span class="sw" style="background:${COL.train}"></span>train <span class="sw" style="background:${COL.val}"></span>val <span class="sw" style="background:${COL.test}"></span>test (links, boxes)</div>` +
+          OPTS.map(([k, name, desc]) => {
+            const s = S[k];
+            const n = s
+              ? ` — ${s.learn.toLocaleString()} learn, Delft ${s.delft_corridor_kept}/${S.delft_corridor_total}`
+              : "";
+            return `<label><input type="radio" name="opt" value="${k}" ${k === "" ? "checked" : ""}> <b>${name}</b>${n}</label><div class="d">${desc}</div>`;
+          }).join("") +
+          `<div style="margin-top:6px;color:#555">All options use only hexagons fully inside a training box. Zoom in before picking an option on a slow PC.</div>
+  <select id="go"><option value="">Zoom to a city…</option>${DATA.cities.map((c) => `<option value="${c.gm}">${c.name} (${c.part})</option>`).join("")}</select>`;
+        L.DomEvent.disableClickPropagation(d);
+        L.DomEvent.disableScrollPropagation(d);
+        d.querySelectorAll("input[name=opt]").forEach(
+          (r) => (r.onchange = (e) => showOption(e.target.value)),
+        );
+        d.querySelector("#go").onchange = (e) => {
+          const c = DATA.cities.find((x) => x.gm === e.target.value);
+          if (c) map.fitBounds(c.box);
+        };
+        return d;
+      };
+      ctl.addTo(map);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L3 hexagon groups</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+html,body{margin:0;height:100%;font:13px system-ui,sans-serif}
+#map{position:absolute;inset:0}
+.box{background:#fff;padding:8px 10px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.3);max-width:360px;line-height:1.45}
+.box h1{font-size:15px;margin:0 0 6px}
+.box label{display:block;cursor:pointer}
+.sw{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.cityl{background:none;border:none;box-shadow:none;font-weight:600;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff}
+select{margin-top:6px;font:inherit}
+</style></head><body><div id="map"></div>
+<script>
+const D=__DATA__;
+const PAL=["#4e79a7","#f28e2b","#e15759","#76b7b2","#59a14f","#edc948","#b07aa1","#9c755f"];
+const PART={train:"#1f5fbf",val:"#d08a00",test:"#8a3fc0"};
+const ROLE=["learned from","held out for the quiz","only used (val/test road, its ring, or box edge)"];
+const map=L.map("map",{preferCanvas:true}).setView([52.3,5.6],8);
+const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/";
+L.tileLayer(ESRI+"Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,maxNativeZoom:16,attribution:"Tiles &copy; Esri"}).addTo(map);
+const cv=L.canvas({padding:.3});
+const desc={};D.groups.forEach(([g,n,t])=>desc[g]=[n,t]);
+
+const hexLayer=L.layerGroup(), hexByGroup={};
+D.cells.forEach(([b,g,role],i)=>{
+  const p=L.polygon(b,{color:PAL[g],weight:.4,fillColor:PAL[g],fillOpacity:role===2?.2:.45,dashArray:role===2?"2 2":null,renderer:cv})
+    .bindPopup(`<b>group ${g}</b>: ${desc[g][1]}<br>${ROLE[role]}`);
+  (hexByGroup[g]=hexByGroup[g]||[]).push(p); p.addTo(hexLayer);
+});
+const boxes=L.layerGroup(), names=L.layerGroup();
+D.cities.forEach(c=>{
+  L.rectangle(c.box,{color:PART[c.part],weight:2,dashArray:"6 4",fill:false,renderer:cv}).bindPopup(`<b>${c.name}</b> (${c.gm}), ${c.part} city`).addTo(boxes);
+  L.marker([c.box[1][0],(c.box[0][1]+c.box[1][1])/2],{icon:L.divIcon({className:"cityl",html:`${c.name} <span style="color:${PART[c.part]}">${c.part}</span>`,iconSize:[170,16],iconAnchor:[85,-4]})}).addTo(names);
+});
+const hi=L.layerGroup().addTo(map), links=L.layerGroup();
+D.links.forEach(l=>L.polyline(l.g,{color:"#111",weight:2.5,opacity:.85,renderer:cv}).on("click",e=>{
+  hi.clearLayers();L.polyline(l.g,{color:"#d62728",weight:5}).addTo(hi);
+  const parts=(D.shares[l.id]||[]).map(([i,s])=>{const [b,g]=D.cells[i];
+    L.polygon(b,{color:"#d62728",weight:2,fillColor:PAL[g],fillOpacity:.8}).bindTooltip((100*s).toFixed(0)+"%",{permanent:true,direction:"center"}).addTo(hi);
+    return `${(100*s).toFixed(1)}% in group ${g}`});
+  L.popup().setLatLng(e.latlng).setContent(`<b>link ${l.id}</b> (${l.c})<br>its 64 numbers = weighted average of ${parts.length} hexagons:<br>${parts.join("<br>")}`).openOn(map);
+}).addTo(links));
+[hexLayer,boxes,names,links].forEach(g=>g.addTo(map));
+L.control.layers(null,{"Hexagons by group":hexLayer,"OSM boxes":boxes,"City names":names,[`Links (${D.links.length}, click one)`]:links},{collapsed:false}).addTo(map);
+
+const ctl=L.control({position:"bottomleft"});
+ctl.onAdd=()=>{const d=L.DomUtil.create("div","box");
+  d.innerHTML=`<h1>L3 ${D.version}: hexagon groups, all 18 cities</h1>
+  Hexagons with similar Hex2vec numbers share a colour (k-means, fitted on the learning hexagons only). Faint dashed ones were never learned from. Untick a group to hide it.
+  <div style="margin-top:6px">`+D.groups.map(([g,n,t])=>`<label><input type="checkbox" data-g="${g}" checked> <span class="sw" style="background:${PAL[g]}"></span><b>${g}</b> (${n.toLocaleString()}): ${t}</label>`).join("")+
+  `</div><select id="go"><option value="">Zoom to a city…</option>${D.cities.map(c=>`<option value="${c.gm}">${c.name} (${c.part})</option>`).join("")}</select>`;
+  L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
+  d.querySelectorAll("input[data-g]").forEach(cb=>cb.onchange=()=>hexByGroup[cb.dataset.g].forEach(p=>cb.checked?p.addTo(hexLayer):hexLayer.removeLayer(p)));
+  d.querySelector("#go").onchange=e=>{const c=D.cities.find(x=>x.gm===e.target.value);if(c)map.fitBounds(c.box)};
+  return d};
+ctl.addTo(map);
+</script></body></html>

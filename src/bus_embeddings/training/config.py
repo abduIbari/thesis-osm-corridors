@@ -109,6 +109,10 @@ FEATURE_CONFIG: Dict[str, bool] = {
     # --set use-corridor-l2=true and --artifacts-dir data/corridor/l2_top100_jev
     # (or l2_top100_all, l2_top500_jev, l2_top500_all).
     "use-corridor-l2": False,
+    # Thesis corridor features (level 3), off for the baseline. Switch on with
+    # --set use-corridor-l3=true and --artifacts-dir data/corridor/l3_res9_jev
+    # (or l3_res9_all, l3_res10_jev).
+    "use-corridor-l3": False,
 }
 
 if set(FEATURE_CONFIG) != set(FEATURE_GROUPS):
