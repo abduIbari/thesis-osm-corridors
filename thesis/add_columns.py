@@ -5,11 +5,14 @@ nodes_stop.csv and edges.csv unchanged, nodes_link.csv with the level's columns
 appended at the end of every line, matched by link id. Horn's own text in each
 line is kept byte for byte, so his columns can't change.
 
-Run from ~/thesis after level1.py build (l1) or level2.py build (l2_*) has run for all 18 cities:
+Run from ~/thesis after level1.py build (l1), level2.py build (l2_*) or level3.py train (l3_*) has run for
+all 18 cities:
 
     bus-embeddings/thesis/.venv/bin/python -I bus-embeddings/thesis/add_columns.py l1
     bus-embeddings/thesis/.venv/bin/python -I bus-embeddings/thesis/add_columns.py l2_top100_jev   # also l2_top100_all,
                                                                           # l2_top500_jev, l2_top500_all
+    bus-embeddings/thesis/.venv/bin/python -I bus-embeddings/thesis/add_columns.py l3_res9_jev     # also l3_res9_all,
+                                                                          # l3_res10_jev
 
 Checks, any failure stops the script before anything is written:
     - every city in REGION_SPLIT has an artifact folder and a feature file
@@ -35,6 +38,10 @@ FEATURE_FILE = {"l1": "level1.csv"}
 for _top in (100, 500):
     for _kept in ("jev", "all"):
         FEATURE_FILE[f"l2_top{_top}_{_kept}"] = f"level2_top{_top}_{_kept}.csv"
+# Level 3 comes in three versions (decided 2026-12-01): H3 res 9 or 10, OpenJev's kept tags (jev) or all candidates
+# (all). The switch use-corridor-l3 is the same for all three.
+for _version in ("res9_jev", "res9_all", "res10_jev"):
+    FEATURE_FILE[f"l3_{_version}"] = f"level3_{_version}.csv"
 
 
 def all_cities():
