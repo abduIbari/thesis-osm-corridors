@@ -22,6 +22,7 @@ versions (requirements-circles.txt):
     $PY -I bus-embeddings/thesis/stop_circles.py count GM0503
     $PY -I bus-embeddings/thesis/stop_circles.py compare
     $PY -I bus-embeddings/thesis/stop_circles.py write
+    $PY -I bus-embeddings/thesis/stop_circles.py write l3_res9_jev   # only the named copies
 """
 
 import argparse
@@ -41,6 +42,9 @@ RADIUS = 200
 OUT = DATA / f"circle{RADIUS}"
 SOURCES = {"artifacts": DATA / "artifacts", "l1": DATA / "corridor/l1",
            "l2_top100_jev": DATA / "corridor/l2_top100_jev"}
+# Level 3 (added 2026-12-04): its experiment-C run uses the version that wins the screening.
+for _version in ("res9_jev", "res9_all", "res10_jev"):
+    SOURCES[f"l3_{_version}"] = DATA / f"corridor/l3_{_version}"
 CITIES = sorted(p.name for p in (DATA / "artifacts").iterdir() if p.name.startswith("GM"))
 
 # Horn's modules, without the Valhalla client (not needed for stop features)
@@ -135,8 +139,11 @@ def compare():
     return ok
 
 
-def write():
-    """Graph folder copies with the 20 stop columns at RADIUS; everything else copied unchanged."""
+def write(names):
+    """Graph folder copies with the 20 stop columns at RADIUS; everything else copied unchanged.
+
+    names: the SOURCES to write (all of them if empty)."""
+    sources = {name: SOURCES[name] for name in names or SOURCES}
     if "ALL MATCH" not in (OUT / "counts/compare_r500.txt").read_text():
         sys.exit("compare has not passed; not writing")
     for city in CITIES:
@@ -149,7 +156,7 @@ def write():
                 value = float(new[row["id"]][c])
                 assert math.isfinite(value), (city, row["id"], c)
                 row[c] = repr(value)
-        for name, source in SOURCES.items():
+        for name, source in sources.items():
             assert (source / city / "nodes_stop.csv").read_bytes() == (DATA / "artifacts" / city / "nodes_stop.csv").read_bytes()
             folder = OUT / name / city
             folder.mkdir(parents=True, exist_ok=True)
@@ -159,7 +166,7 @@ def write():
                 w = csv.DictWriter(f, fieldnames=header, lineterminator="\n")
                 w.writeheader()
                 w.writerows(rows)
-        print(f"{city}: written to {', '.join(SOURCES)}")
+        print(f"{city}: written to {', '.join(sources)}")
 
 
 if __name__ == "__main__":
@@ -168,11 +175,12 @@ if __name__ == "__main__":
     c = sub.add_parser("count")
     c.add_argument("cities", nargs="*", default=CITIES)
     sub.add_parser("compare")
-    sub.add_parser("write")
+    w = sub.add_parser("write")
+    w.add_argument("names", nargs="*", choices=sorted(SOURCES), metavar="name", help="default: all")
     a = p.parse_args()
     if a.cmd == "count":
         count(a.cities)
     elif a.cmd == "compare":
         sys.exit(0 if compare() else 1)
     else:
-        write()
+        write(a.names)
