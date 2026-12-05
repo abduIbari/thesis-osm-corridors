@@ -315,5 +315,5 @@ ctl.addTo(map);
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", required=True, help="res9_jev, res9_all or res10_jev")
+    parser.add_argument("--version", required=True, help="res9_jev, res9_all, res10_jev or res8_all")
     main(parser.parse_args().version)

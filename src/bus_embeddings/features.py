@@ -124,9 +124,9 @@ FEATURE_GROUPS: Dict[str, List[str]] = {
     # --- Thesis corridor features on links (level 3) ---
     # 64 Hex2vec numbers: the average of the H3 hexagons the link's corridor
     # covers, weighted by the share of the corridor in each (thesis/level3.py
-    # train; learned from log1p tag counts, so no log or exclude rule). Three
+    # train; learned from log1p tag counts, so no log or exclude rule). Four
     # versions, one folder each (data/corridor/l3_res9_jev, l3_res9_all,
-    # l3_res10_jev), all with these columns.
+    # l3_res10_jev, l3_res8_all), all with these columns.
     "use-corridor-l3": [f"corridor_l3_{i:02d}" for i in range(1, 65)],
 }
 
