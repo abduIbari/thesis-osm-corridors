@@ -1,3 +1,5 @@
+# Thesis changes in this file (all listed in thesis/README.md):
+#   - memory patch: piece-by-piece CSV readers (8d364b1)
 """Data loading utilities for travel time and dwell time datasets."""
 from pathlib import Path
 from typing import Iterator, List, Union

@@ -5,15 +5,15 @@ carries it) and three yes/no statements that say "this tag could matter for bus 
 words. OpenJev returns p(yes) for each; the score is their average. Below 0.3 the tag is dropped, above 0.7
 kept, and the middle goes to a hand check.
 
-Runs with its own install (thesis/jev/.venv, OpenJev's package `wev-ai`) and only inside the fence of
-thesis/jev/run_fenced.sh: no network, no access to ~/.ssh or ~/.config/gh. From ~/thesis:
+Runs with its own install (thesis/features/jev/.venv, OpenJev's package `wev-ai`) and only inside the fence of
+thesis/features/jev/run_fenced.sh: no network, no access to ~/.ssh or ~/.config/gh. From ~/thesis:
 
-    J=bus-embeddings-l2/thesis/jev
+    J=bus-embeddings/thesis/features/jev
     O=data/corridor/level2/2_openjev
     sh $J/run_fenced.sh score --prompt 1 --only $O/hand_labels.csv --out $O/tests/v1.csv   # the 40-tag test
     sh $J/run_fenced.sh score --prompt 1 --out $O/scores/v1.csv                            # all candidates
-    python3 -I bus-embeddings-l2/thesis/jev_score.py check $O/tests/v1.csv
-    python3 -I bus-embeddings-l2/thesis/jev_score.py kept $O/scores/v1.csv      # 3_kept/jev.csv and all.csv
+    python3 -I bus-embeddings/thesis/features/jev_score.py check $O/tests/v1.csv
+    python3 -I bus-embeddings/thesis/features/jev_score.py kept $O/scores/v1.csv      # 3_kept/jev.csv and all.csv
 
 `check` and `kept` need no model: `check` compares a score file with the hand labels, `kept` writes the kept-tag lists.
 """
@@ -23,7 +23,9 @@ import csv
 import sys
 from pathlib import Path
 
-DATA = Path("/home/abdulbari/thesis/data")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # thesis/common.py; -I leaves the script folder out
+from common import DATA  # noqa: E402
+
 JEV = DATA / "corridor/level2/2_openjev"  # hand_labels.csv, tests/ (40 tags), scores/ (all candidates)
 CANDIDATES = DATA / "corridor/level2/1_candidates"
 MODEL = DATA / "models/OpenJev-4B-36871324"  # alanhuangya/OpenJev-4B at commit 368713247ad2

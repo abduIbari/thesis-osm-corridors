@@ -168,7 +168,7 @@ def run_attempt(n: int) -> bool:
         return True
     if state["stopped"]:
         reason = state["stopped"]
-    elif code == -9 or code == 137:
+    elif code == -9:
         reason = "killed by the system (exit -9), most likely out of memory: check `dmesg` for oom-kill"
     elif any("Traceback" in l for l in tail):
         reason = "Python error, see the traceback below"

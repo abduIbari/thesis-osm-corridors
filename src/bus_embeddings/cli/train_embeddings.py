@@ -1,3 +1,7 @@
+# Thesis changes in this file (all listed in thesis/README.md):
+#   - memory patch (bd098d8)
+#   - naive errors reused across epochs (aa85894)
+#   - sampler switch (32074ea)
 """Train GNN embeddings of a public transport network on the proxy tasks.
 
 Trains a GraphSAGE or GATv2 encoder with prediction heads for link travel

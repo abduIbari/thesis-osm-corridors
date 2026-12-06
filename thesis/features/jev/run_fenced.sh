@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run jev_score.py inside a fence: no network (own empty network namespace) and the GitHub and SSH logins
 # hidden behind empty folders. The GPU stays visible. Needs no admin rights (user namespaces).
-# Run from ~/thesis:  sh bus-embeddings-l2/thesis/jev/run_fenced.sh score --out ...
+# Run from ~/thesis:  sh bus-embeddings/thesis/features/jev/run_fenced.sh score --out ...
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 exec unshare -r -n -m sh -c '

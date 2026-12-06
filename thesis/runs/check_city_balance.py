@@ -9,7 +9,7 @@
 4. The dataset keeps the city of every dwell row, also where the bus did not stop.
 
 Usage (from the worktree, so its code is imported):
-    PYTHONPATH=src ../bus-embeddings/.venv/bin/python thesis/check_city_balance.py
+    PYTHONPATH=src ../bus-embeddings/.venv/bin/python thesis/runs/check_city_balance.py
 """
 import importlib.util
 import sys
@@ -25,7 +25,12 @@ from bus_embeddings.data.proxy_task_dataset import (
     city_quotas,
 )
 
-ORIGINAL = Path("/home/abdulbari/thesis/bus-embeddings/src/bus_embeddings/data/proxy_task_dataset.py")
+# Horn's untouched file (git worktree at his commit b998af8). The main checkout's copy now holds the sampler, so
+# comparing "switch off" against it would compare patched code with itself.
+ORIGINAL = Path("/home/abdulbari/thesis/data/memcheck/horn_original/src/bus_embeddings/data/proxy_task_dataset.py")
+if not ORIGINAL.exists():
+    sys.exit(f"missing {ORIGINAL}\nrecreate it from ~/thesis/bus-embeddings: "
+             "git worktree add ../data/memcheck/horn_original b998af8")
 failures = []
 
 

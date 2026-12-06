@@ -1,0 +1,16 @@
+# Full freeze of thesis/.venv, made on 2026-12-06 with: uv pip freeze --python thesis/.venv/bin/python | sort
+# Python 3.11.15 (uv 0.11.31). Not on pip: osmium-tool 1.16.0 (the command), unpacked from Ubuntu .deb files, see REPRODUCE.md.
+certifi==2026.10.23
+charset-normalizer==3.5.2
+cloudpickle==3.1.3
+idna==3.20
+joblib==1.6.0
+numpy==2.4.6
+osmium==4.3.2
+pyproj==3.7.2
+requests==2.34.2
+scikit-learn==1.7.2
+scipy==1.17.1
+shapely==2.2.0
+threadpoolctl==3.8.0
+urllib3==2.8.0

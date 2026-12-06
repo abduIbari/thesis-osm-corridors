@@ -2,7 +2,7 @@
 
 Run from ~/thesis after level3.py train, with the L3 install:
 
-    ~/thesis/envs/l3/bin/python -I bus-embeddings-l3/thesis/level3_check.py --version res9_jev
+    ~/thesis/envs/l3/bin/python -I bus-embeddings/thesis/features/level3_check.py --version res9_jev
 
 The six checks (PASS / LOOK / FAIL each):
     1. Loss curve: training loss falls, and the best held-out loss is below the first epoch's.
