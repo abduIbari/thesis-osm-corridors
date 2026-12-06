@@ -43,7 +43,7 @@ OUT = DATA / f"circle{RADIUS}"
 SOURCES = {"artifacts": DATA / "artifacts", "l1": DATA / "corridor/l1",
            "l2_top100_jev": DATA / "corridor/l2_top100_jev"}
 # Level 3 (added 2026-12-04): its experiment-C run uses the version that wins the screening.
-for _version in ("res9_jev", "res9_all", "res10_jev", "res8_all"):
+for _version in ("res8_jev", "res8_all", "res9_jev", "res9_all", "res10_jev", "res10_all"):
     SOURCES[f"l3_{_version}"] = DATA / f"corridor/l3_{_version}"
 CITIES = sorted(p.name for p in (DATA / "artifacts").iterdir() if p.name.startswith("GM"))
 
