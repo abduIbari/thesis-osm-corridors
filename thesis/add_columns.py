@@ -12,7 +12,7 @@ all 18 cities:
     bus-embeddings/thesis/.venv/bin/python -I bus-embeddings/thesis/add_columns.py l2_top100_jev   # also l2_top100_all,
                                                                           # l2_top500_jev, l2_top500_all
     bus-embeddings/thesis/.venv/bin/python -I bus-embeddings/thesis/add_columns.py l3_res9_jev     # also l3_res9_all,
-                                                                          # l3_res10_jev, l3_res8_all
+                                                                          # l3_res10_jev, l3_res8_all, l3_res8_jev, l3_res10_all
 
 Checks, any failure stops the script before anything is written:
     - every city in REGION_SPLIT has an artifact folder and a feature file
@@ -38,10 +38,10 @@ FEATURE_FILE = {"l1": "level1.csv"}
 for _top in (100, 500):
     for _kept in ("jev", "all"):
         FEATURE_FILE[f"l2_top{_top}_{_kept}"] = f"level2_top{_top}_{_kept}.csv"
-# Level 3 comes in four versions: H3 res 9 or 10 with OpenJev's kept tags (jev) or all candidates (all), decided
-# 2026-12-01, and res 8 with all tags, added 2026-12-05 after res 10 did worst. The switch use-corridor-l3 is the
-# same for all four.
-for _version in ("res9_jev", "res9_all", "res10_jev", "res8_all"):
+# Level 3 comes in six versions: H3 res 8, 9 or 10, each with OpenJev's kept tags (jev) or all candidates (all).
+# Decided 2026-12-01 with res9_jev, res9_all, res10_jev; res8_all added 2026-12-05 after res 10 did worst;
+# res8_jev and res10_all added 2026-12-06 to fill the grid. The switch use-corridor-l3 is the same for all six.
+for _version in ("res8_jev", "res8_all", "res9_jev", "res9_all", "res10_jev", "res10_all"):
     FEATURE_FILE[f"l3_{_version}"] = f"level3_{_version}.csv"
 
 

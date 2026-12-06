@@ -115,5 +115,5 @@ def main(version):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", default="res9_jev", help="res9_jev, res9_all, res10_jev or res8_all")
+    parser.add_argument("--version", default="res9_jev", help="res<8|9|10>_<jev|all>, e.g. res9_all")
     main(parser.parse_args().version)

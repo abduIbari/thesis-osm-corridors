@@ -111,7 +111,7 @@ FEATURE_CONFIG: Dict[str, bool] = {
     "use-corridor-l2": False,
     # Thesis corridor features (level 3), off for the baseline. Switch on with
     # --set use-corridor-l3=true and --artifacts-dir data/corridor/l3_res9_jev
-    # (or l3_res9_all, l3_res10_jev, l3_res8_all).
+    # (or any l3_res{8,9,10}_{jev,all}).
     "use-corridor-l3": False,
 }
 
