@@ -1,3 +1,5 @@
+# Thesis changes in this file (all listed in thesis/README.md):
+#   - level 1 corridor POI columns in the POI log and exclude lists (935db8c)
 """Assembly of the heterogeneous link/stop graph from the graph artifacts."""
 from dataclasses import dataclass, field
 from pathlib import Path

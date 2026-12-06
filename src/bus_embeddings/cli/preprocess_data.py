@@ -1,3 +1,5 @@
+# Thesis changes in this file (all listed in thesis/README.md):
+#   - memory patch: output written piece by piece (a157d9b)
 """Preprocess raw CSV data into cleaned Parquet files for fast training."""
 import argparse
 from pathlib import Path

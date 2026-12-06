@@ -1,4 +1,4 @@
-# OpenJev's own install (thesis/jev/.venv, Python 3.12), separate from Horn's and the feature scripts'.
+# OpenJev's own install (thesis/features/jev/.venv, Python 3.12), separate from Horn's and the feature scripts'.
 # wev-ai 0.2.2 is installed from its PyPI wheel, sha256 001868f6889de4c65669f28dd9af716b2dd880966db6a4e15d52567bdb1bb8f1,
 # with --no-build (wheels only). Model: alanhuangya/OpenJev-4B at commit 368713247ad2a50d56542b4d812823626eb504e7.
 accelerate==1.15.0

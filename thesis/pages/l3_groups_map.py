@@ -8,7 +8,7 @@ whether a hexagon was learned from, held out for the quiz, or only used (a val/t
 
 Run from ~/thesis with the L3 install, after level3.py train:
 
-    ~/thesis/envs/l3/bin/python -I bus-embeddings-l3/thesis/pages/l3_groups_map.py --version res9_jev
+    ~/thesis/envs/l3/bin/python -I bus-embeddings/thesis/pages/l3_groups_map.py --version res9_jev
 
 Writes notes/maps/l3_<version>_all_cities.html.
 """
@@ -25,7 +25,8 @@ import shapely
 from sklearn.cluster import KMeans
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent))  # -I leaves the script folders out
+sys.path.insert(0, str(HERE.parent / "features"))  # -I leaves the script folders out
+sys.path.insert(0, str(HERE.parent))  # thesis/common.py
 sys.path.insert(0, str(HERE))
 import level1  # noqa: E402
 import level2  # noqa: E402

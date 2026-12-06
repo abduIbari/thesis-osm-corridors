@@ -13,10 +13,9 @@ hexagon with missing OSM data is learned from):
 
 Needs h3, shapely and pyproj (not in thesis/.venv). Run from ~/thesis:
 
-    <python with h3> -I bus-embeddings-l3/thesis/pages/hex_options_map.py notes/maps/all_cities_hexagons.html
+    <python with h3> -I bus-embeddings/thesis/pages/hex_options_map.py notes/maps/all_cities_hexagons.html
 """
 
-import ast
 import csv
 import json
 import sys
@@ -27,11 +26,11 @@ from pyproj import Transformer
 from shapely import union_all
 from shapely.geometry import Polygon, box, shape
 
-DATA = Path("/home/abdulbari/thesis/data")
-CONFIG = Path(__file__).parents[2] / "src/bus_embeddings/training/config.py"
+sys.path.insert(0, str(Path(__file__).parent.parent))  # thesis/common.py; -I leaves the script folders out
+from common import CORRIDOR_M, DATA, OSM_MARGIN_M, region_split  # noqa: E402
+
 RES = 9
-PIECE_MARGIN_M = 200  # corridors.py cut: path extent + 200 m
-CORRIDOR_M = 100
+PIECE_MARGIN_M = OSM_MARGIN_M  # corridors.py cut: path extent + 200 m
 TO_LL = Transformer.from_crs(28992, 4326, always_xy=True).transform
 TO_RD = Transformer.from_crs(4326, 28992, always_xy=True).transform
 NAMES = {"GM0281": "Tiel", "GM0503": "Delft", "GM0546": "Leiden", "GM0590": "Papendrecht", "GM0599": "Rotterdam",
@@ -39,13 +38,6 @@ NAMES = {"GM0281": "Tiel", "GM0503": "Delft", "GM0546": "Leiden", "GM0590": "Pap
          "GM0059": "Achtkarspelen", "GM0518": "Den Haag", "GM1731": "Midden-Drenthe", "GM1842": "Midden-Delfland",
          "GM0312": "Bunnik", "GM0344": "Utrecht", "GM1690": "De Wolden", "GM1930": "Nissewaard",
          "GM1969": "Westerkwartier"}
-
-
-def region_split():
-    for node in ast.parse(CONFIG.read_text()).body:
-        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == "REGION_SPLIT":
-            return ast.literal_eval(node.value)
-    raise KeyError("REGION_SPLIT")
 
 
 def hex_rd(cell):

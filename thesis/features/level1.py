@@ -8,8 +8,8 @@ corridor.
 Run from ~/thesis after corridors.py cut and build:
 
     PY=bus-embeddings/thesis/.venv/bin/python
-    $PY -I bus-embeddings/thesis/level1.py check GM0503
-    $PY -I bus-embeddings/thesis/level1.py build GM0503
+    $PY -I bus-embeddings/thesis/features/level1.py check GM0503
+    $PY -I bus-embeddings/thesis/features/level1.py build GM0503
 
 `check` compares this reader with Horn's own stop columns and shows how much
 overlapping land-use areas change the shares. `build` writes
@@ -21,6 +21,7 @@ import ast
 import csv
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -30,12 +31,13 @@ from pyproj import Transformer
 from shapely import STRtree
 from shapely.geometry import shape
 
-DATA = Path("/home/abdulbari/thesis/data")
-HORN = Path(__file__).parents[1] / "src/bus_embeddings/graph"
+sys.path.insert(0, str(Path(__file__).parent.parent))  # thesis/common.py; -I leaves the script folder out
+from common import DATA, OSM_MARGIN_M, SRC  # noqa: E402
+
+HORN = SRC / "bus_embeddings/graph"
 
 MIN_LENGTH_M = 50  # shorter links count as 50 m for per-km values
 STOP_RADIUS_M = 500  # Horn's circle around a stop, used by `check` only
-OSM_MARGIN_M = 200  # as in corridors.py
 # True counts each spot of ground once per category. False adds up all areas
 # like Horn's stop features, so overlapping areas count twice.
 MERGE_LANDUSE_OVERLAPS = False

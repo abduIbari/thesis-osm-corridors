@@ -11,7 +11,7 @@ in metrics.json; the script stops with an error if they differ.
 Run from ~/thesis with Horn's install, one run at a time and not during a training run
 (it loads the val and test observations, like training does):
 
-    bus-embeddings/.venv/bin/python bus-embeddings/thesis/city_scores.py data/runs/L0/run1_seed42
+    bus-embeddings/.venv/bin/python bus-embeddings/thesis/runs/city_scores.py data/runs/L0/run1_seed42
 
 Writes <run>/city_scores.csv: subset, fold, city, observations, mase, rmsse.
 """

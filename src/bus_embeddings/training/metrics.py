@@ -1,3 +1,6 @@
+# Thesis changes in this file (all listed in thesis/README.md):
+#   - memory patch (21f4c64)
+#   - seasonal naive errors computed once (f7ef9ff)
 """Evaluation metrics: embedding diversity (MAD, MADGap) and seasonal MASE / RMSSE."""
 from typing import Any, Dict, Iterable, Optional, Tuple
 
@@ -136,7 +139,10 @@ def _seasonal_naive_errors(
     """
     # Only the columns the merge needs, one shared time key, and the unsorted
     # frames freed by reassignment. Row order and matches must not change:
-    # sort_values is not stable, so it must see these same key arrays.
+    # sort_values is not stable, so it must see these same key arrays. Do not
+    # change the key column or the sort kind: among equal times, the order
+    # decides which week-old row merge_asof picks, and so the naive error,
+    # MASE and RMSSE.
     left = df_eval[[id_col, value_col]].assign(_ts_lag=df_eval[time_col] - _SEASONAL_PERIOD)
     left = left.sort_values("_ts_lag")
 

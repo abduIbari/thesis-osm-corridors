@@ -3,8 +3,8 @@
 Run from ~/thesis with -I, because the inputs are downloaded data:
 
     PY=bus-embeddings/thesis/.venv/bin/python
-    $PY -I bus-embeddings/thesis/corridors.py cut GM0503
-    $PY -I bus-embeddings/thesis/corridors.py build GM0503
+    $PY -I bus-embeddings/thesis/features/corridors.py cut GM0503
+    $PY -I bus-embeddings/thesis/features/corridors.py build GM0503
 
 Output of `build` in data/corridor/geometry/<GM>/, coordinates in EPSG:28992:
     links.csv          id, lengths, detour ratio, odd-route flag, corridor area
@@ -18,19 +18,20 @@ import hashlib
 import json
 import math
 import subprocess
+import sys
 from pathlib import Path
 
 from pyproj import Transformer
 from shapely import LineString, Point, is_valid
 from shapely.geometry import mapping
 
-DATA = Path("/home/abdulbari/thesis/data")
+sys.path.insert(0, str(Path(__file__).parent.parent))  # thesis/common.py; -I leaves the script folder out
+from common import CORRIDOR_M, DATA, OSM_MARGIN_M, THESIS  # noqa: E402
+
 VALHALLA = DATA / "cache/bus-embeddings/valhalla"
 PBF = DATA / "osm/netherlands-260101.osm.pbf"
-OSMIUM = Path(__file__).parent / ".venv/bin/osmium"
+OSMIUM = THESIS / ".venv/bin/osmium"  # not in git: <repo>/thesis/.venv of the main checkout
 
-CORRIDOR_M = 100
-OSM_MARGIN_M = 200
 ODD_ROUTE_RATIO = 3
 
 TO_METRES = Transformer.from_crs(4326, 28992, always_xy=True).transform

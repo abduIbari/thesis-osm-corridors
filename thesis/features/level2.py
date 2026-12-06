@@ -13,7 +13,7 @@ the place are dropped first (`map_entry_key`).
 Run from ~/thesis after corridors.py cut and build:
 
     PY=bus-embeddings/thesis/.venv/bin/python
-    T=bus-embeddings-l2/thesis
+    T=bus-embeddings/thesis/features
     $PY -I $T/level2.py check GM0503     # reader against level 1's POI counts
     $PY -I $T/level2.py count GM0503     # tag counts of one city
     $PY -I $T/level2.py tags             # pool the 8 training cities

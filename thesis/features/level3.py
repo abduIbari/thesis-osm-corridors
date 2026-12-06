@@ -3,7 +3,7 @@
 Three steps, run one after another from ~/thesis with the L3 install (SRAI, CPU torch):
 
     PY=~/thesis/envs/l3/bin/python
-    T=bus-embeddings-l3/thesis
+    T=bus-embeddings/thesis/features
     $PY -I $T/level3.py hexagons --res 9              # which hexagons, and how much of each corridor lies in each
     $PY -I $T/level3.py count --res 9                 # OSM tag counts per hexagon
     $PY -I $T/level3.py train --res 9 --tags jev      # Hex2vec, hexagon vectors, link columns
@@ -39,7 +39,6 @@ Three steps, run one after another from ~/thesis with the L3 install (SRAI, CPU 
 """
 
 import argparse
-import ast
 import csv
 import datetime
 import json
@@ -54,13 +53,14 @@ import shapely
 from shapely import STRtree, box
 
 sys.path.insert(0, str(Path(__file__).parent))  # -I leaves the script folder out
+sys.path.insert(0, str(Path(__file__).parent.parent))  # thesis/common.py
 import level1  # noqa: E402  (data folder, corridors, metres)
 import level2  # noqa: E402  (OSM reader, training cities, kept tag lists)
 from corridors import CORRIDOR_M, OSM_MARGIN_M, TO_LONLAT  # noqa: E402
+from common import region_split  # noqa: E402,F401  (also used as level3.region_split)
 
 DATA = level1.DATA
 L3 = DATA / "corridor/level3"
-CONFIG = Path(__file__).parents[1] / "src/bus_embeddings/training/config.py"
 HELD_OUT_SHARE = 0.10  # share of the learning hexagons' parent blocks held out for early stopping
 LAYERS = [150, 75, 64]  # after the input layer (one input per tag); the last is the number of columns
 LEARNING_RATE = 0.001
@@ -70,14 +70,6 @@ PATIENCE = 3  # epochs without a better held-out loss before training stops
 NEGATIVE_K = 2  # negatives are at least NEGATIVE_K + 1 steps away (the paper's and SRAI's default)
 SEED = 42
 THREADS = 4  # fixed, so reruns on the CPU add numbers in the same order
-
-
-def region_split():
-    """Horn's REGION_SPLIT (train, val, test city lists), read without importing his package."""
-    for node in ast.parse(CONFIG.read_text()).body:
-        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == "REGION_SPLIT":
-            return ast.literal_eval(node.value)
-    raise KeyError("REGION_SPLIT")
 
 
 def res_folder(res):

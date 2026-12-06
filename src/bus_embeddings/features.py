@@ -1,3 +1,5 @@
+# Thesis changes in this file (all listed in thesis/README.md):
+#   - corridor column groups use-corridor-l1/l2/l3 (935db8c, 1f000e0, 75db35c, 4d52663, 4f73ed2)
 """Node feature groups.
 
 Maps feature flags (e.g. ``use-osm-length``) to columns of the graph artifact CSVs.
@@ -109,22 +111,23 @@ FEATURE_GROUPS: Dict[str, List[str]] = {
     "use-gtfs-link-frequency": ["gtfs_frequency_1d"],
     # --- Thesis corridor features on links (level 1) ---
     # POI counts per km and land-use shares inside the 100 m corridor around
-    # each link's Valhalla path. Only present in the artifact copies made by
-    # thesis/add_columns.py; off by default (training/config.py).
+    # each link's Valhalla path (thesis/features/level1.py build). Only present
+    # in the artifact copies made by thesis/graph/add_columns.py; off by
+    # default (training/config.py).
     "use-corridor-l1": (
         [f"corridor_poi_{cat}_per_km" for cat in POI_CATEGORY_NAMES]
         + [f"corridor_landuse_{cat}" for cat in LANDUSE_CATEGORY_NAMES]
     ),
     # --- Thesis corridor features on links (level 2) ---
     # 64 PCA numbers from the counts of the most common OSM tags in each
-    # link's corridor (thesis/level2.py build; already log1p'd, scaled and
+    # link's corridor (thesis/features/level2.py build; already log1p'd, scaled and
     # PCA'd there, so no log or exclude rule). Four versions, one folder each
     # (data/corridor/l2_top{100,500}_{jev,all}), all with these columns.
     "use-corridor-l2": [f"corridor_l2_pca_{i:02d}" for i in range(1, 65)],
     # --- Thesis corridor features on links (level 3) ---
     # 64 Hex2vec numbers: the average of the H3 hexagons the link's corridor
-    # covers, weighted by the share of the corridor in each (thesis/level3.py
-    # train; learned from log1p tag counts, so no log or exclude rule). Six
+    # covers, weighted by the share of the corridor in each
+    # (thesis/features/level3.py train; learned from log1p tag counts, so no log or exclude rule). Six
     # versions, one folder each (data/corridor/l3_res{8,9,10}_{jev,all}), all
     # with these columns.
     "use-corridor-l3": [f"corridor_l3_{i:02d}" for i in range(1, 65)],

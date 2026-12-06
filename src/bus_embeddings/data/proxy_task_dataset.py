@@ -1,3 +1,6 @@
+# Thesis changes in this file (all listed in thesis/README.md):
+#   - memory patch (98d9f43)
+#   - train-city-balance sampler (32074ea)
 """Proxy-task observations: one sample per observed travel or dwell time.
 
 Each link observation yields a travel time target relative to the ideal
@@ -369,6 +372,8 @@ class ProxyTaskBatchIterator:
 
         # Log what was actually drawn, per city and kind
         self._passes += 1
+        # One pass over the iterator is one training epoch, so _passes is the
+        # epoch number in the log line below.
         n_cities = len(ds.city_names)
         is_link = perm < self._n_link
         for kind, counts in (

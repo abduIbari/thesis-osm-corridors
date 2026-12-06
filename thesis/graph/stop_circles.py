@@ -16,13 +16,13 @@ of fresh ones, so only the radius changes and not the map:
           Horn's code reads them unchanged.
 
 Run from ~/thesis with the separate install that matches Horn's library
-versions (requirements-circles.txt):
+versions (envs/requirements-circles.txt):
 
     PY=bus-embeddings/thesis/.venv-circles/bin/python
-    $PY -I bus-embeddings/thesis/stop_circles.py count GM0503
-    $PY -I bus-embeddings/thesis/stop_circles.py compare
-    $PY -I bus-embeddings/thesis/stop_circles.py write
-    $PY -I bus-embeddings/thesis/stop_circles.py write l3_res9_jev   # only the named copies
+    $PY -I bus-embeddings/thesis/graph/stop_circles.py count GM0503
+    $PY -I bus-embeddings/thesis/graph/stop_circles.py compare
+    $PY -I bus-embeddings/thesis/graph/stop_circles.py write
+    $PY -I bus-embeddings/thesis/graph/stop_circles.py write l3_res9_jev   # only the named copies
 """
 
 import argparse
@@ -35,15 +35,16 @@ import time
 import types
 from pathlib import Path
 
-DATA = Path("/home/abdulbari/thesis/data")
-SRC = Path(__file__).parents[1] / "src"
+sys.path.insert(0, str(Path(__file__).parent.parent))  # thesis/common.py; -I leaves the script folder out
+from common import DATA, L3_VERSIONS, SRC  # noqa: E402
+
 CACHE = DATA / "cache/bus-embeddings/osmnx"
 RADIUS = 200
 OUT = DATA / f"circle{RADIUS}"
 SOURCES = {"artifacts": DATA / "artifacts", "l1": DATA / "corridor/l1",
            "l2_top100_jev": DATA / "corridor/l2_top100_jev"}
 # Level 3 (added 2026-12-04): its experiment-C run uses the version that wins the screening.
-for _version in ("res8_jev", "res8_all", "res9_jev", "res9_all", "res10_jev", "res10_all"):
+for _version in L3_VERSIONS:
     SOURCES[f"l3_{_version}"] = DATA / f"corridor/l3_{_version}"
 CITIES = sorted(p.name for p in (DATA / "artifacts").iterdir() if p.name.startswith("GM"))
 
@@ -176,8 +177,12 @@ if __name__ == "__main__":
     c.add_argument("cities", nargs="*", default=CITIES)
     sub.add_parser("compare")
     w = sub.add_parser("write")
-    w.add_argument("names", nargs="*", choices=sorted(SOURCES), metavar="name", help="default: all")
+    w.add_argument("names", nargs="*", metavar="name", help="one of: " + ", ".join(SOURCES) + " (default: all)")
     a = p.parse_args()
+    if a.cmd == "write":  # no choices= here: with nargs="*" it rejects the empty list on Python 3.11
+        unknown = [n for n in a.names if n not in SOURCES]
+        if unknown:
+            p.error(f"invalid name(s): {', '.join(unknown)} (choose from {', '.join(SOURCES)})")
     if a.cmd == "count":
         count(a.cities)
     elif a.cmd == "compare":

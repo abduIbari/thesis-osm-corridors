@@ -1,3 +1,6 @@
+# Thesis changes in this file (all listed in thesis/README.md):
+#   - corridor switches, off by default (935db8c, 1f000e0, 75db35c, 4d52663, 4f73ed2)
+#   - sampler switch (32074ea)
 """Experiment configuration: region split, data filters and model hyperparameters."""
 from typing import Any, Dict, List
 
@@ -52,7 +55,11 @@ DWELL_TIME_CAP: float = 120.0
 #   freeflow       — travel_time - ideal_travel_time
 TRAVEL_TIME_RESIDUAL_MODES = ("freeflow_ratio", "freeflow")
 
-# Values of the "train-city-balance" hyperparameter (thesis sampler switch)
+# Values of the "train-city-balance" hyperparameter (thesis sampler switch):
+# how each epoch's subsample is shared between the training cities. "off" is
+# Horn's sampler (every row equally likely), "equal" gives every city the same
+# share, "sqrt" a share by the square root of its row count. See
+# ProxyTaskBatchIterator in data/proxy_task_dataset.py.
 TRAIN_CITY_BALANCE_MODES = ("off", "equal", "sqrt")
 
 # Decision threshold of the stop classifier per model type, determined during
@@ -150,10 +157,7 @@ GRAPHSAGE_DEFAULTS: Dict[str, Any] = {
     "early-stopping-min-delta": 1e-5,
     "batch-size": 4096,
     "train-subsample": 0.1,
-    # Thesis: how the per-epoch subsample is shared between the training
-    # cities. "off" is Horn's sampler (every row equally likely), "equal"
-    # gives every city the same share, "sqrt" a share by the square root of
-    # its row count. See ProxyTaskBatchIterator.
+    # Thesis sampler switch, see TRAIN_CITY_BALANCE_MODES.
     "train-city-balance": "off",
     "use-amp": True,
     "scheduler-factor": 0.62,
@@ -197,10 +201,7 @@ GAT_DEFAULTS: Dict[str, Any] = {
     "early-stopping-min-delta": 1e-5,
     "batch-size": 4096,
     "train-subsample": 0.1,
-    # Thesis: how the per-epoch subsample is shared between the training
-    # cities. "off" is Horn's sampler (every row equally likely), "equal"
-    # gives every city the same share, "sqrt" a share by the square root of
-    # its row count. See ProxyTaskBatchIterator.
+    # Thesis sampler switch, see TRAIN_CITY_BALANCE_MODES.
     "train-city-balance": "off",
     "use-amp": True,
     "scheduler-factor": 0.31,
