@@ -49,7 +49,7 @@ from bus_embeddings.utils.splits import (
 
 TRAVEL = "data/preprocessed/travel_times.parquet"
 DWELL = "data/preprocessed/dwell_times.parquet"
-TOLERANCE = 1e-6  # GPU mixed precision may change the last digits
+TOLERANCE = 1e-5  # GPU re-prediction may change the last digits (2e-6 seen on L3_res9_all_nocircle, 2026-12-08)
 
 
 def say(msg):
