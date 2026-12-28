@@ -51,6 +51,11 @@ flowchart LR
 | `pages/` | Map pages (`corridor_map`, `level1_map`, `l3_groups_map`, `hex_options_map`; the two `.html` files are their templates) | `thesis/.venv`, `envs/l3` for the last two | `notes/maps/` |
 | `runs/queues/` | The queue scripts that started the training runs, kept as a record (old paths, don't run) | | |
 | `runs/sampler_grid.py` | The sampler grid table: L0, L1, L2 under off, equal, sqrt, mean ± sd over 3 seeds | any `python3 -I` | prints only |
+| `checks/training_range.py` | Links with corridor inputs outside the range of the training cities, and the distance to the nearest training link (Table H.1 of the thesis) | Horn's `.venv` | prints only |
+| `checks/stop_circle_overlap.py` | Share of each corridor inside the 500 m circles around its two stops | Horn's `.venv` | prints only |
+| `checks/scores_without_city.py` | Scores and chosen versions when one city is left out | any `python3 -I` | prints only |
+| `checks/shared_roads.py` | Links of unseen cities whose corridor overlaps a training corridor | Horn's `.venv` | prints only |
+| `checks/city_scores.csv`, `checks/city_table.py` | Scores per run, fold and city of 64 runs (all but the two repeats of the baseline), and the helper that reads them | | |
 | `tools/same_code.py` | Checks that a cleanup changed no code | any Python 3.11+ | nothing |
 | `tools/rebuild_check.sh` | Rebuilds every feature folder into a scratch folder and compares it byte by byte with `data/` | all of the above | the scratch folder |
 | `envs/` | Install lists | | |
